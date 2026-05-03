@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
+
+
+def _int_env(name: str, default: int) -> int:
+    raw_value = os.getenv(name)
+    if raw_value is None or raw_value == "":
+        return default
+
+    try:
+        return int(raw_value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer, got {raw_value!r}") from exc
+
+
+def _float_env(name: str, default: float) -> float:
+    raw_value = os.getenv(name)
+    if raw_value is None or raw_value == "":
+        return default
+
+    try:
+        return float(raw_value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a float, got {raw_value!r}") from exc
+
+
+def _path_env(name: str, default: str) -> Path:
+    raw_value = os.getenv(name, default)
+    path = Path(raw_value)
+    return path if path.is_absolute() else PROJECT_ROOT / path
+
+
+@dataclass(frozen=True)
+class Settings:
+    groq_api_key: str | None = os.getenv("GROQ_API_KEY") or None
+    groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    embedding_model: str = os.getenv(
+        "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+    )
+    chroma_collection_name: str = os.getenv(
+        "CHROMA_COLLECTION_NAME", "self_healing_rag"
+    )
+    chroma_persist_dir: Path = _path_env("CHROMA_PERSIST_DIR", "vectorstore/chroma_db")
+    documents_dir: Path = PROJECT_ROOT / "data" / "documents"
+    retrieval_k: int = _int_env("RETRIEVAL_K", 4)
+    max_retries: int = _int_env("MAX_RETRIES", 2)
+    chunk_size: int = _int_env("CHUNK_SIZE", 500)
+    chunk_overlap: int = _int_env("CHUNK_OVERLAP", 50)
+    llm_temperature: float = _float_env("LLM_TEMPERATURE", 0.0)
+    llm_max_tokens: int = _int_env("LLM_MAX_TOKENS", 512)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    settings = Settings()
+    if settings.groq_api_key:
+        os.environ.setdefault("GROQ_API_KEY", settings.groq_api_key)
+    return settings

@@ -1,0 +1,7 @@
+Acme Support Policy
+
+Refunds are available within 30 days of purchase when the customer provides an order number and the product has not been used beyond the trial limit.
+
+Enterprise support is available Monday through Friday from 9:00 AM to 6:00 PM UTC. Critical production incidents receive a first response within 2 hours.
+
+Customers can cancel a subscription from the billing portal. The cancellation takes effect at the end of the current billing period.
