@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Self-Healing RAG</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Self-Healing RAG</p>
+          <h1>Document Grounded Assistant</h1>
+        </div>
+        <div class="topbar-actions">
+          <a class="ghost-link" href="/docs" target="_blank" rel="noreferrer">API Docs</a>
+          <button class="secondary-button" id="refreshStatusButton" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="side-panel">
+          <section class="panel-section">
+            <div class="section-title-row">
+              <h2>Vector Store</h2>
+              <span class="status-pill" id="apiStatus">Checking</span>
+            </div>
+            <dl class="metric-grid">
+              <div>
+                <dt>Chunks</dt>
+                <dd id="chunkCount">--</dd>
+              </div>
+              <div>
+                <dt>Collection</dt>
+                <dd id="collectionName">--</dd>
+              </div>
+            </dl>
+            <p class="path-line" id="documentsDir">data/documents</p>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-title-row">
+              <h2>Ingestion</h2>
+              <span class="status-dot" id="ingestStatus"></span>
+            </div>
+            <label class="checkbox-row">
+              <input id="resetStore" type="checkbox" checked>
+              <span>Reset collection</span>
+            </label>
+            <button class="primary-button full-width" id="ingestButton" type="button">Ingest Documents</button>
+            <p class="small-status" id="ingestMessage">Ready</p>
+          </section>
+
+          <section class="panel-section">
+            <h2>Quick Questions</h2>
+            <div class="preset-list" id="presetList">
+              <button type="button" data-question="What is the purpose of this system?">Purpose</button>
+              <button type="button" data-question="What is retrieval augmented generation?">RAG</button>
+              <button type="button" data-question="How do I ingest documents?">Ingestion</button>
+              <button type="button" data-question="What is the refund policy?">Refunds</button>
+              <button type="button" data-question="What can you do?">Assistant</button>
+            </div>
+          </section>
+        </aside>
+
+        <section class="main-panel">
+          <form class="question-panel" id="queryForm">
+            <label for="questionInput">Question</label>
+            <textarea id="questionInput" rows="4" placeholder="Ask from the ingested documents..."></textarea>
+            <div class="question-actions">
+              <button class="secondary-button" id="clearButton" type="button">Clear</button>
+              <button class="primary-button" id="askButton" type="submit">Ask</button>
+            </div>
+          </form>
+
+          <section class="answer-panel" aria-live="polite">
+            <div class="answer-header">
+              <div>
+                <p class="eyebrow">Answer</p>
+                <h2 id="answerStatus">Waiting for a question</h2>
+              </div>
+              <div class="retry-badge" id="retryBadge">Retries 0</div>
+            </div>
+            <div class="answer-body" id="answerBody">
+              Ask a question to retrieve chunks and generate a grounded answer.
+            </div>
+            <div class="grade-line" id="gradeReason"></div>
+          </section>
+
+          <section class="sources-panel">
+            <div class="section-title-row">
+              <h2>Sources</h2>
+              <span id="sourceCount">0</span>
+            </div>
+            <div class="source-list" id="sourceList"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

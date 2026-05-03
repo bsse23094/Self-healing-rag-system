@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,39 @@ from src.config import Settings, get_settings
 from src.ingestion.chunker import split_documents
 from src.ingestion.loader import load_documents
 from src.utils import clean_metadata
+
+
+@lru_cache(maxsize=1)
+def get_embedding_model(model_name: str) -> Any:
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError("Install sentence-transformers to create embeddings.") from exc
+
+    try:
+        return SentenceTransformer(model_name, local_files_only=True)
+    except Exception:
+        return SentenceTransformer(model_name)
+
+
+def embed_texts(texts: list[str], settings: Settings | None = None) -> list[list[float]]:
+    if not texts:
+        return []
+
+    settings = settings or get_settings()
+    model = get_embedding_model(settings.embedding_model)
+    embeddings = model.encode(
+        texts,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+        show_progress_bar=False,
+    )
+    return embeddings.tolist()
+
+
+def embed_query(query: str, settings: Settings | None = None) -> list[float]:
+    vectors = embed_texts([query], settings=settings)
+    return vectors[0] if vectors else []
 
 
 def get_embedding_function(settings: Settings | None = None) -> Any:
@@ -47,7 +81,6 @@ def get_collection(client: Any | None = None, settings: Settings | None = None) 
     client = client or get_chroma_client(settings)
     return client.get_or_create_collection(
         name=settings.chroma_collection_name,
-        embedding_function=get_embedding_function(settings),
         metadata={"hnsw:space": "cosine"},
     )
 
@@ -67,8 +100,29 @@ def upsert_documents(collection: Any, documents: list[Document]) -> int:
         texts.append(document.page_content)
         metadatas.append(metadata)
 
-    collection.upsert(ids=ids, documents=texts, metadatas=metadatas)
+    embeddings = embed_texts(texts)
+    collection.upsert(
+        ids=ids,
+        embeddings=embeddings,
+        documents=texts,
+        metadatas=metadatas,
+    )
     return len(ids)
+
+
+def collection_count(settings: Settings | None = None) -> int:
+    collection = get_collection(settings=settings)
+    return int(collection.count())
+
+
+def vectorstore_status(settings: Settings | None = None) -> dict[str, int | str]:
+    settings = settings or get_settings()
+    return {
+        "collection": settings.chroma_collection_name,
+        "total_chunks": collection_count(settings),
+        "persist_dir": str(settings.chroma_persist_dir),
+        "documents_dir": str(settings.documents_dir),
+    }
 
 
 def ingest_path(input_path: str | Path, reset: bool = False) -> dict[str, int | str]:
@@ -91,6 +145,32 @@ def ingest_path(input_path: str | Path, reset: bool = False) -> dict[str, int | 
         "chunks": len(chunks),
         "inserted": inserted,
         "collection": settings.chroma_collection_name,
+        "total_chunks": collection.count(),
+    }
+
+
+def ingest_default_documents_if_empty() -> dict[str, int | str | bool]:
+    settings = get_settings()
+    current_count = collection_count(settings)
+    if current_count > 0:
+        return {
+            **vectorstore_status(settings),
+            "ingested": False,
+            "message": "Vector store already contains chunks.",
+        }
+
+    if not settings.documents_dir.exists():
+        return {
+            **vectorstore_status(settings),
+            "ingested": False,
+            "message": "Document directory does not exist.",
+        }
+
+    result = ingest_path(settings.documents_dir, reset=False)
+    return {
+        **result,
+        "ingested": True,
+        "message": "Documents were chunked, embedded, and stored.",
     }
 
 

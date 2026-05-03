@@ -5,7 +5,7 @@ from typing import Any
 from langchain_core.documents import Document
 
 from src.config import get_settings
-from src.ingestion.embedder import get_collection
+from src.ingestion.embedder import embed_query, get_collection
 
 
 def _first_result(value: Any) -> list[Any]:
@@ -22,8 +22,15 @@ def run(state: dict[str, Any]) -> dict[str, list[Document]]:
         return {"documents": []}
 
     collection = get_collection(settings=settings)
+    if collection.count() == 0:
+        return {"documents": []}
+
+    query_vector = embed_query(query, settings=settings)
+    if not query_vector:
+        return {"documents": []}
+
     results = collection.query(
-        query_texts=[query],
+        query_embeddings=[query_vector],
         n_results=settings.retrieval_k,
         include=["documents", "metadatas", "distances"],
     )

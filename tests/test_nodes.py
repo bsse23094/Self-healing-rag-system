@@ -83,8 +83,11 @@ def test_rewrite_increments_retry_count(monkeypatch):
 
 def test_retrieve_builds_documents(monkeypatch):
     class FakeCollection:
+        def count(self):
+            return 1
+
         def query(self, **kwargs):
-            assert kwargs["query_texts"] == ["refund policy"]
+            assert kwargs["query_embeddings"] == [[0.1, 0.2, 0.3]]
             return {
                 "documents": [["Refunds are available within 30 days."]],
                 "metadatas": [[{"source": "sample.txt"}]],
@@ -92,6 +95,7 @@ def test_retrieve_builds_documents(monkeypatch):
             }
 
     monkeypatch.setattr(retrieve, "get_collection", lambda settings=None: FakeCollection())
+    monkeypatch.setattr(retrieve, "embed_query", lambda query, settings=None: [0.1, 0.2, 0.3])
 
     result = retrieve.run({"query": "refund policy"})
 

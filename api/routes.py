@@ -4,8 +4,16 @@ from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
-from api.schemas import QueryRequest, QueryResponse
+from api.schemas import (
+    IngestRequest,
+    IngestResponse,
+    QueryRequest,
+    QueryResponse,
+    VectorStoreStatus,
+)
+from src.config import get_settings
 from src.graph.builder import build_graph, initial_state
+from src.ingestion.embedder import ingest_path, vectorstore_status
 from src.utils import document_to_source
 
 
@@ -39,3 +47,21 @@ def query(request: QueryRequest) -> QueryResponse:
         grade_reason=result.get("grade_reason"),
         sources=sources,
     )
+
+
+@router.get("/vectorstore/status", response_model=VectorStoreStatus)
+def get_vectorstore_status() -> VectorStoreStatus:
+    return VectorStoreStatus(**vectorstore_status())
+
+
+@router.post("/ingest", response_model=IngestResponse)
+def ingest(request: IngestRequest) -> IngestResponse:
+    settings = get_settings()
+    input_path = request.input_path or str(settings.documents_dir)
+
+    try:
+        result = ingest_path(input_path, reset=request.reset)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return IngestResponse(**result)

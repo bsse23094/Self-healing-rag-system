@@ -34,6 +34,14 @@ def _float_env(name: str, default: float) -> float:
         raise ValueError(f"{name} must be a float, got {raw_value!r}") from exc
 
 
+def _bool_env(name: str, default: bool) -> bool:
+    raw_value = os.getenv(name)
+    if raw_value is None or raw_value == "":
+        return default
+
+    return raw_value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _path_env(name: str, default: str) -> Path:
     raw_value = os.getenv(name, default)
     path = Path(raw_value)
@@ -56,6 +64,7 @@ class Settings:
     max_retries: int = _int_env("MAX_RETRIES", 2)
     chunk_size: int = _int_env("CHUNK_SIZE", 500)
     chunk_overlap: int = _int_env("CHUNK_OVERLAP", 50)
+    auto_ingest_on_startup: bool = _bool_env("AUTO_INGEST_ON_STARTUP", False)
     llm_temperature: float = _float_env("LLM_TEMPERATURE", 0.0)
     llm_max_tokens: int = _int_env("LLM_MAX_TOKENS", 512)
 
