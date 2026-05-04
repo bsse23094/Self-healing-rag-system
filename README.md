@@ -4,6 +4,14 @@ A corrective RAG pipeline built with LangGraph, ChromaDB, Groq Llama 3.3, senten
 
 The system answers questions from your ingested documents. It retrieves relevant chunks, generates an answer, grades whether the answer is grounded in the retrieved context, rewrites the query when the answer fails, and gives up gracefully after the retry limit.
 
+## Advanced Features
+
+- Hybrid retrieval reranking (semantic similarity + lexical overlap)
+- Source diversity controls to prevent over-concentration from a single file
+- Retrieval diagnostics with candidate/selected counts and ranking metadata
+- Advanced tracing endpoint with per-step execution details
+- Direct vector-search debug endpoint for inspection and demos
+
 ## What It Does
 
 ```text
@@ -120,6 +128,9 @@ EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 CHROMA_COLLECTION_NAME=self_healing_rag
 CHROMA_PERSIST_DIR=vectorstore/chroma_db
 RETRIEVAL_K=4
+RETRIEVAL_CANDIDATE_K=12
+HYBRID_SEMANTIC_WEIGHT=0.75
+MAX_CHUNKS_PER_SOURCE=2
 MAX_RETRIES=2
 CHUNK_SIZE=500
 CHUNK_OVERLAP=50
@@ -226,6 +237,20 @@ $body = @{ question = "What is the refund policy?" } | ConvertTo-Json
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/query" -Method Post -ContentType "application/json" -Body $body
 ```
 
+Advanced query trace:
+
+```powershell
+$body = @{ question = "What is the refund policy?" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/query/advanced" -Method Post -ContentType "application/json" -Body $body
+```
+
+Debug vector search:
+
+```powershell
+$body = @{ query = "refund policy"; top_k = 6 } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/vectorstore/search" -Method Post -ContentType "application/json" -Body $body
+```
+
 ## Run Tests
 
 With the virtual environment activated:
@@ -298,8 +323,10 @@ Restart the API after editing `.env`.
 GET  /health
 GET  /
 GET  /vectorstore/status
+POST /vectorstore/search
 POST /ingest
 POST /query
+POST /query/advanced
 GET  /docs
 ```
 

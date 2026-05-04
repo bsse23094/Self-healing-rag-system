@@ -75,10 +75,9 @@ def test_rewrite_increments_retry_count(monkeypatch):
 
     result = rewrite.run({"query": "Refund?", "retry_count": 1})
 
-    assert result == {
-        "query": "What is the documented refund window?",
-        "retry_count": 2,
-    }
+    assert result["query"] == "What is the documented refund window?"
+    assert result["retry_count"] == 2
+    assert result["rewrite_history"] == ["What is the documented refund window?"]
 
 
 def test_retrieve_builds_documents(monkeypatch):
@@ -102,3 +101,5 @@ def test_retrieve_builds_documents(monkeypatch):
     assert len(result["documents"]) == 1
     assert result["documents"][0].page_content == "Refunds are available within 30 days."
     assert result["documents"][0].metadata["distance"] == 0.12
+    assert result["documents"][0].metadata["combined_score"] > 0
+    assert result["retrieval_stats"]["selected_count"] == 1

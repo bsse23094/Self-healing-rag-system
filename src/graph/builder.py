@@ -8,14 +8,27 @@ from langgraph.graph import END, StateGraph
 from src.graph.router import grade_router, retry_router
 from src.graph.state import RAGState
 from src.nodes import generate, grade, retrieve, rewrite
+from src.utils import append_trace_step
 
 
 def give_up_node(state: dict[str, Any]) -> dict[str, Any]:
-    return {
+    payload: dict[str, Any] = {
         "give_up": True,
         "generation": "I don't know",
         "grade_reason": state.get("grade_reason") or "Max retries exceeded.",
+        "termination_reason": "max_retries_exceeded",
     }
+    trace = append_trace_step(
+        state,
+        node="complete",
+        status="give_up",
+        duration_ms=0.0,
+        detail="Pipeline terminated after retry budget was exhausted.",
+    )
+    if trace is not None:
+        trace["termination"] = "max_retries_exceeded"
+        payload["trace"] = trace
+    return payload
 
 
 def build_graph():
@@ -57,6 +70,11 @@ def initial_state(question: str) -> RAGState:
         "original_query": question,
         "retry_count": 0,
         "give_up": False,
+        "rewrite_history": [],
+        "trace": {
+            "steps": [],
+            "termination": "in_progress",
+        },
     }
 
 

@@ -61,6 +61,9 @@ class Settings:
     chroma_persist_dir: Path = _path_env("CHROMA_PERSIST_DIR", "vectorstore/chroma_db")
     documents_dir: Path = PROJECT_ROOT / "data" / "documents"
     retrieval_k: int = _int_env("RETRIEVAL_K", 4)
+    retrieval_candidate_k: int = _int_env("RETRIEVAL_CANDIDATE_K", 12)
+    hybrid_semantic_weight: float = _float_env("HYBRID_SEMANTIC_WEIGHT", 0.75)
+    max_chunks_per_source: int = _int_env("MAX_CHUNKS_PER_SOURCE", 2)
     max_retries: int = _int_env("MAX_RETRIES", 2)
     chunk_size: int = _int_env("CHUNK_SIZE", 500)
     chunk_overlap: int = _int_env("CHUNK_OVERLAP", 50)
@@ -72,6 +75,14 @@ class Settings:
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     settings = Settings()
+    if settings.retrieval_candidate_k < settings.retrieval_k:
+        raise ValueError(
+            "RETRIEVAL_CANDIDATE_K must be greater than or equal to RETRIEVAL_K."
+        )
+    if not 0.0 <= settings.hybrid_semantic_weight <= 1.0:
+        raise ValueError("HYBRID_SEMANTIC_WEIGHT must be between 0.0 and 1.0.")
+    if settings.max_chunks_per_source < 1:
+        raise ValueError("MAX_CHUNKS_PER_SOURCE must be at least 1.")
     if settings.groq_api_key:
         os.environ.setdefault("GROQ_API_KEY", settings.groq_api_key)
     return settings

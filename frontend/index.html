@@ -4,31 +4,42 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Self-Healing RAG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles.css">
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">Self-Healing RAG</p>
-          <h1>Document Grounded Assistant</h1>
+        <div class="brand-row">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+              <path d="M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0Zm9-5.2a.9.9 0 0 0-.9.9v3.62l-2.2 2.2a.9.9 0 1 0 1.28 1.28l2.46-2.46a.9.9 0 0 0 .26-.64V7.7a.9.9 0 0 0-.9-.9Z"/>
+            </svg>
+          </span>
+          <div>
+            <p class="eyebrow">Self-Healing RAG</p>
+            <h1>Document Grounded Assistant</h1>
+            <p class="lead-copy">Ingest documents, ask a question, and review a clear grounded answer with traceable sources.</p>
+          </div>
         </div>
         <div class="topbar-actions">
           <a class="ghost-link" href="/docs" target="_blank" rel="noreferrer">API Docs</a>
-          <button class="secondary-button" id="refreshStatusButton" type="button">Refresh</button>
+          <button class="secondary-button" id="refreshStatusButton" type="button">Refresh Status</button>
         </div>
       </header>
 
       <main class="workspace">
         <aside class="side-panel">
-          <section class="panel-section">
+          <section class="panel-section glass">
             <div class="section-title-row">
-              <h2>Vector Store</h2>
+              <h2>System Health</h2>
               <span class="status-pill" id="apiStatus">Checking</span>
             </div>
             <dl class="metric-grid">
               <div>
-                <dt>Chunks</dt>
+                <dt>Indexed Chunks</dt>
                 <dd id="chunkCount">--</dd>
               </div>
               <div>
@@ -39,42 +50,135 @@
             <p class="path-line" id="documentsDir">data/documents</p>
           </section>
 
-          <section class="panel-section">
+          <section class="panel-section glass">
             <div class="section-title-row">
-              <h2>Ingestion</h2>
+              <h2>Document Ingestion</h2>
               <span class="status-dot" id="ingestStatus"></span>
             </div>
+            <p class="helper-copy">Use this when new files are added. It rebuilds searchable chunks for the assistant.</p>
             <label class="checkbox-row">
               <input id="resetStore" type="checkbox" checked>
-              <span>Reset collection</span>
+              <span>Reset collection before ingest</span>
             </label>
             <button class="primary-button full-width" id="ingestButton" type="button">Ingest Documents</button>
             <p class="small-status" id="ingestMessage">Ready</p>
           </section>
 
-          <section class="panel-section">
-            <h2>Quick Questions</h2>
+          <section class="panel-section glass">
+            <h2>Try Sample Questions</h2>
             <div class="preset-list" id="presetList">
-              <button type="button" data-question="What is the purpose of this system?">Purpose</button>
-              <button type="button" data-question="What is retrieval augmented generation?">RAG</button>
-              <button type="button" data-question="How do I ingest documents?">Ingestion</button>
-              <button type="button" data-question="What is the refund policy?">Refunds</button>
-              <button type="button" data-question="What can you do?">Assistant</button>
+              <button type="button" data-question="What is the purpose of this system?">System Purpose</button>
+              <button type="button" data-question="What is retrieval augmented generation?">What is RAG?</button>
+              <button type="button" data-question="How do I ingest documents?">Ingestion Guide</button>
+              <button type="button" data-question="What is the refund policy?">Refund Policy</button>
+              <button type="button" data-question="How can I improve weak RAG answers?">Improve Answers</button>
             </div>
           </section>
         </aside>
 
         <section class="main-panel">
-          <form class="question-panel" id="queryForm">
-            <label for="questionInput">Question</label>
-            <textarea id="questionInput" rows="4" placeholder="Ask from the ingested documents..."></textarea>
+          <section class="flow-panel">
+            <div class="section-title-row">
+              <h2>Pipeline Flow</h2>
+              <span class="flow-caption" id="flowNarrative">Waiting for a question</span>
+            </div>
+            <div class="flow-grid">
+              <article class="flow-step" data-step="retrieve">
+                <span class="flow-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6 6 0 1 0-.71.71l.27.28v.79L19 20.49 20.49 19l-4.99-5Zm-5.5 0A4 4 0 1 1 10 6a4 4 0 0 1 0 8Z"/></svg>
+                </span>
+                <div>
+                  <h3>Retrieve</h3>
+                  <p>Find the most relevant text chunks in the document store.</p>
+                </div>
+              </article>
+              <article class="flow-step" data-step="generate">
+                <span class="flow-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Zm2 4v2h8V8H6Zm0 4v2h5v-2H6Z"/></svg>
+                </span>
+                <div>
+                  <h3>Generate</h3>
+                  <p>Draft an answer using only the retrieved chunks.</p>
+                </div>
+              </article>
+              <article class="flow-step" data-step="grade">
+                <span class="flow-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Zm-1 14-3-3 1.41-1.41L11 13.17l3.59-3.58L16 11l-5 5Z"/></svg>
+                </span>
+                <div>
+                  <h3>Grade</h3>
+                  <p>Verify whether the answer is supported by those chunks.</p>
+                </div>
+              </article>
+              <article class="flow-step" data-step="rewrite">
+                <span class="flow-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M14 3v2h3.59L10 12.59 11.41 14 19 6.41V10h2V3h-7ZM5 5h6v2H7v10h10v-4h2v6H5V5Z"/></svg>
+                </span>
+                <div>
+                  <h3>Rewrite</h3>
+                  <p>If support is weak, rewrite the query and try again.</p>
+                </div>
+              </article>
+              <article class="flow-step" data-step="complete">
+                <span class="flow-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19l12-12-1.41-1.41z"/></svg>
+                </span>
+                <div>
+                  <h3>Complete</h3>
+                  <p>Return the best grounded answer or a safe fallback.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="explain-panel glass">
+            <div class="section-title-row">
+              <h2>How this works (plain English)</h2>
+            </div>
+            <div class="explain-grid">
+              <article class="explain-item">
+                <h3>1) Search</h3>
+                <p>The system looks through your indexed document chunks and picks the most relevant pieces.</p>
+              </article>
+              <article class="explain-item">
+                <h3>2) Draft</h3>
+                <p>It writes an answer using only those retrieved chunks as context.</p>
+              </article>
+              <article class="explain-item">
+                <h3>3) Verify</h3>
+                <p>It checks whether the answer is grounded. If not, it rewrites the query and retries.</p>
+              </article>
+            </div>
+            <div class="run-summary">
+              <div class="run-card">
+                <dt>Current question</dt>
+                <dd id="runQuestion">--</dd>
+              </div>
+              <div class="run-card">
+                <dt>Result</dt>
+                <dd id="runResult">Waiting</dd>
+              </div>
+              <div class="run-card">
+                <dt>Sources used</dt>
+                <dd id="runSources">0</dd>
+              </div>
+              <div class="run-card">
+                <dt>Retries</dt>
+                <dd id="runRetries">0</dd>
+              </div>
+            </div>
+          </section>
+
+          <form class="question-panel glass" id="queryForm">
+            <label for="questionInput">Ask a question from your indexed documents</label>
+            <textarea id="questionInput" rows="4" placeholder="Example: What are the refund rules for enterprise customers?"></textarea>
             <div class="question-actions">
               <button class="secondary-button" id="clearButton" type="button">Clear</button>
-              <button class="primary-button" id="askButton" type="submit">Ask</button>
+              <button class="primary-button" id="askButton" type="submit">Ask Assistant</button>
             </div>
           </form>
 
-          <section class="answer-panel" aria-live="polite">
+          <section class="answer-panel glass" aria-live="polite">
             <div class="answer-header">
               <div>
                 <p class="eyebrow">Answer</p>
@@ -83,16 +187,20 @@
               <div class="retry-badge" id="retryBadge">Retries 0</div>
             </div>
             <div class="answer-body" id="answerBody">
-              Ask a question to retrieve chunks and generate a grounded answer.
+              Ask a question to run the full pipeline and get a grounded response.
             </div>
-            <div class="grade-line" id="gradeReason"></div>
+            <div class="answer-meta">
+              <p><strong>Final Query:</strong> <span id="finalQueryValue">--</span></p>
+              <p class="grade-line" id="gradeReason"></p>
+            </div>
           </section>
 
-          <section class="sources-panel">
+          <section class="sources-panel glass">
             <div class="section-title-row">
-              <h2>Sources</h2>
+              <h2>Sources Used</h2>
               <span id="sourceCount">0</span>
             </div>
+            <p class="sources-help">Lower distance means better match. Open each source to inspect the exact excerpt used.</p>
             <div class="source-list" id="sourceList"></div>
           </section>
         </section>

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -69,3 +70,36 @@ def relative_to_project(path: str | Path, project_root: Path) -> str:
         return str(Path(path).resolve().relative_to(project_root))
     except ValueError:
         return str(path)
+
+
+def start_timer() -> float:
+    return time.perf_counter()
+
+
+def stop_timer(start_time: float) -> float:
+    return round((time.perf_counter() - start_time) * 1000, 2)
+
+
+def append_trace_step(
+    state: dict[str, Any],
+    *,
+    node: str,
+    status: str,
+    duration_ms: float,
+    detail: str | None = None,
+) -> dict[str, Any] | None:
+    if "trace" not in state:
+        return None
+
+    trace = dict(state.get("trace") or {})
+    steps = list(trace.get("steps") or [])
+    step: dict[str, Any] = {
+        "node": node,
+        "status": status,
+        "duration_ms": float(duration_ms),
+    }
+    if detail:
+        step["detail"] = detail
+    steps.append(step)
+    trace["steps"] = steps
+    return trace

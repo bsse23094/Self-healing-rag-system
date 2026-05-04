@@ -34,8 +34,11 @@ def split_documents(
 
     for index, chunk in enumerate(chunks):
         metadata = dict(chunk.metadata or {})
+        word_count = len(chunk.page_content.split())
         metadata["chunk_index"] = index
         metadata["chunk_id"] = _chunk_id(chunk, index)
+        metadata["char_count"] = len(chunk.page_content)
+        metadata["word_count"] = word_count
         chunk.metadata = metadata
 
     return chunks
